@@ -1,0 +1,121 @@
+
+# CUSTOMER SEGMENTATION PROJECT
+# Using K-Means Clustering
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score
+
+# Step 1: Load Dataset
+data = pd.read_csv("Mall_Customers.csv")
+
+print("Dataset Loaded Successfully!")
+print(data.head())
+
+# Step 2: Check Dataset Information
+print("\nDataset Information:")
+print(data.info())
+
+print("\nMissing Values:")
+print(data.isnull().sum())
+
+# Step 3: Remove Missing Values
+data = data.dropna()
+
+# Step 4: Select Customer Features
+features = data[
+    ["Age", "Annual Income (k$)", "Spending Score (1-100)"]
+]
+
+# Step 5: Standardize Data
+scaler = StandardScaler()
+scaled_data = scaler.fit_transform(features)
+
+# Step 6: Find Optimal Clusters Using Elbow Method
+inertia = []
+
+for k in range(1, 11):
+    model = KMeans(
+        n_clusters=k,
+        random_state=42,
+        n_init=10
+    )
+    model.fit(scaled_data)
+    inertia.append(model.inertia_)
+
+plt.figure(figsize=(8, 5))
+plt.plot(range(1, 11), inertia, marker="o")
+plt.title("Elbow Method for Optimal Clusters")
+plt.xlabel("Number of Clusters")
+plt.ylabel("Inertia")
+plt.grid(True)
+plt.savefig("elbow_method.png")
+plt.show()
+
+# Step 7: Apply K-Means Clustering
+kmeans = KMeans(
+    n_clusters=5,
+    random_state=42,
+    n_init=10
+)
+
+data["Cluster"] = kmeans.fit_predict(scaled_data)
+
+# Step 8: Evaluate Clustering
+score = silhouette_score(
+    scaled_data,
+    data["Cluster"]
+)
+
+print("\nSilhouette Score:", round(score, 3))
+
+# Step 9: Visualize Customer Segments
+plt.figure(figsize=(9, 6))
+
+sns.scatterplot(
+    data=data,
+    x="Annual Income (k$)",
+    y="Spending Score (1-100)",
+    hue="Cluster",
+    palette="Set1",
+    s=100
+)
+
+plt.title("Customer Segmentation")
+plt.xlabel("Annual Income")
+plt.ylabel("Spending Score")
+plt.savefig("customer_segments.png")
+plt.show()
+
+# Step 10: Analyze Customer Groups
+summary = data.groupby("Cluster")[
+    ["Age", "Annual Income (k$)",
+     "Spending Score (1-100)"]
+].mean().round(2)
+
+print("\nCustomer Segment Analysis:")
+print(summary)
+
+# Step 11: Visualize Segment Characteristics
+summary.plot(kind="bar", figsize=(10, 6))
+
+plt.title("Average Customer Characteristics")
+plt.xlabel("Customer Cluster")
+plt.ylabel("Average Value")
+plt.tight_layout()
+plt.savefig("segment_analysis.png")
+plt.show()
+
+# Step 12: Save Results
+data.to_csv("customer_segmentation_results.csv", index=False)
+summary.to_csv("segment_summary.csv")
+
+print("\n================================")
+print("CUSTOMER SEGMENTATION COMPLETED!")
+print("================================")
+print("Results saved successfully.")
